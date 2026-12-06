@@ -27,8 +27,28 @@
       border: 1px solid #d1d5db;
       border-radius: 8px;
       box-sizing: border-box;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
       background: #ffffff;
+    }
+    .category-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .cat-btn {
+      padding: 0.4rem 0.85rem;
+      font-size: 0.9rem;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #374151;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: #0f4c81;
+      border-color: #0f4c81;
+      color: #ffffff;
     }
     .article-card {
       background: #ffffff;
@@ -81,22 +101,39 @@
   {{ $publicPages := where .Site.RegularPages "Params.visibility" "eq" "public" }}
   {{ $visiblePages := where $publicPages "Params.hidden" "ne" true }}
 
+  {{ $categories := slice }}
+  {{ range $visiblePages }}
+    {{ $cat := index .Params "category" }}
+    {{ if $cat }}
+      {{ $categories = $categories | append $cat }}
+    {{ end }}
+  {{ end }}
+  {{ $uniqueCategories := uniq $categories }}
+
+  <div class="category-bar" id="category-bar" role="group" aria-label="ကဏ္ဍအလိုက် စစ်ထုတ်ရန်">
+    <button type="button" class="cat-btn active" data-category="all">အားလုံး</button>
+    {{ range $uniqueCategories }}
+      <button type="button" class="cat-btn" data-category="{{ lower . }}">{{ . }}</button>
+    {{ end }}
+  </div>
+
   <div id="article-list">
     {{ range $visiblePages.ByDate.Reverse }}
+      {{ $catVal := index .Params "category" | default "" }}
       <article
         class="article-card"
         data-title="{{ lower .Title }}"
-        data-category="{{ lower (index .Params "category" | default "") }}"
+        data-category="{{ lower $catVal }}"
         data-content="{{ lower .Plain }}"
       >
         <h2 class="article-title">
           <a href="{{ .RelPermalink }}">{{ .Title }}</a>
         </h2>
         <div class="meta">
-          {{ with index .Params "category" }}<span>ကဏ္ဍ: {{ . }}</span> · {{ end }}
+          {{ with $catVal }}<span>ကဏ္ဍ: {{ . }}</span> · {{ end }}
           {{ with index .Params "updated" }}
             <span>{{ . }}</span>
-          {{ else }}
+          {{ else if not .Date.IsZero }}
             <span>{{ .Date.Format "2006-01-02" }}</span>
           {{ end }}
         </div>
@@ -109,10 +146,13 @@
 
   <script>
     const searchInput = document.getElementById("wiki-search");
+    const catButtons = Array.from(document.querySelectorAll(".cat-btn"));
     const cards = Array.from(document.querySelectorAll(".article-card"));
     const noResults = document.getElementById("no-results");
 
-    searchInput.addEventListener("input", () => {
+    let selectedCategory = "all";
+
+    function filterArticles() {
       const q = searchInput.value.trim().toLowerCase();
       let shown = 0;
 
@@ -120,14 +160,28 @@
         const title = card.dataset.title || "";
         const category = card.dataset.category || "";
         const content = card.dataset.content || "";
-        const match = !q || title.includes(q) || category.includes(q) || content.includes(q);
 
-        card.style.display = match ? "" : "none";
-        if (match) shown += 1;
+        const matchesCategory = selectedCategory === "all" || category === selectedCategory;
+        const matchesSearch = !q || title.includes(q) || category.includes(q) || content.includes(q);
+        const visible = matchesCategory && matchesSearch;
+
+        card.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
       });
 
       noResults.style.display = shown === 0 ? "block" : "none";
+    }
+
+    catButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        catButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedCategory = btn.dataset.category || "all";
+        filterArticles();
+      });
     });
+
+    searchInput.addEventListener("input", filterArticles);
   </script>
 </body>
 </html>
