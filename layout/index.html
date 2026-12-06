@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode | default "my" }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ .Site.Title }}</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 820px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.65;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+    header {
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      margin: 0 0 0.25rem 0;
+    }
+    .search-box {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      font-size: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      box-sizing: border-box;
+      margin-bottom: 1.5rem;
+      background: #ffffff;
+    }
+    .article-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .article-title {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.15rem;
+    }
+    .article-title a {
+      text-decoration: none;
+      color: #0f4c81;
+    }
+    .article-title a:hover {
+      text-decoration: underline;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+    .summary {
+      margin: 0;
+      color: #374151;
+    }
+    #no-results {
+      display: none;
+      color: #6b7280;
+      padding: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ .Site.Title }}</h1>
+    <p>အများပြည်သူ ကြည့်ရှုနိုင်သော ဆောင်းပါးများ</p>
+  </header>
+
+  <input
+    type="search"
+    id="wiki-search"
+    class="search-box"
+    placeholder="ခေါင်းစဉ်၊ ကဏ္ဍ သို့မဟုတ် အကြောင်းအရာ ရှာဖွေရန်..."
+    aria-label="ဆောင်းပါး ရှာဖွေရန်"
+  />
+
+  {{ $publicPages := where .Site.RegularPages "Params.visibility" "eq" "public" }}
+  {{ $visiblePages := where $publicPages "Params.hidden" "ne" true }}
+
+  <div id="article-list">
+    {{ range $visiblePages.ByDate.Reverse }}
+      <article
+        class="article-card"
+        data-title="{{ lower .Title }}"
+        data-category="{{ lower (index .Params "category" | default "") }}"
+        data-content="{{ lower .Plain }}"
+      >
+        <h2 class="article-title">
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        </h2>
+        <div class="meta">
+          {{ with index .Params "category" }}<span>ကဏ္ဍ: {{ . }}</span> · {{ end }}
+          {{ with index .Params "updated" }}
+            <span>{{ . }}</span>
+          {{ else }}
+            <span>{{ .Date.Format "2006-01-02" }}</span>
+          {{ end }}
+        </div>
+        <p class="summary">{{ .Summary }}</p>
+      </article>
+    {{ end }}
+  </div>
+
+  <p id="no-results">ရှာဖွေမှုနှင့် ကိုက်ညီသော ဆောင်းပါး မတွေ့ရှိပါ။</p>
+
+  <script>
+    const searchInput = document.getElementById("wiki-search");
+    const cards = Array.from(document.querySelectorAll(".article-card"));
+    const noResults = document.getElementById("no-results");
+
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      let shown = 0;
+
+      cards.forEach((card) => {
+        const title = card.dataset.title || "";
+        const category = card.dataset.category || "";
+        const content = card.dataset.content || "";
+        const match = !q || title.includes(q) || category.includes(q) || content.includes(q);
+
+        card.style.display = match ? "" : "none";
+        if (match) shown += 1;
+      });
+
+      noResults.style.display = shown === 0 ? "block" : "none";
+    });
+  </script>
+</body>
+</html>
