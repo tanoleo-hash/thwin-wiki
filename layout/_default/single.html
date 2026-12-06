@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode | default "my" }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ .Title }} | {{ .Site.Title }}</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 820px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.7;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1.25rem;
+      text-decoration: none;
+      color: #0f4c81;
+      font-size: 0.95rem;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    article {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1.5rem 1.75rem;
+    }
+    h1 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.6rem;
+      line-height: 1.35;
+    }
+    .meta {
+      font-size: 0.875rem;
+      color: #6b7280;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .content pre {
+      background: #f3f4f6;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <a href="{{ .Site.BaseURL }}" class="back-link">&larr; {{ .Site.Title }} ပင်မစာမျက်နှာသို့</a>
+
+  <article>
+    <h1>{{ .Title }}</h1>
+    <div class="meta">
+      {{ with index .Params "category" }}<span>ကဏ္ဍ: {{ . }}</span> · {{ end }}
+      {{ with index .Params "updated" }}
+        <span>{{ . }}</span>
+      {{ else if not .Date.IsZero }}
+        <span>{{ .Date.Format "2006-01-02" }}</span>
+      {{ end }}
+    </div>
+    <div class="content">
+      {{ .Content }}
+    </div>
+  </article>
+</body>
+</html>
