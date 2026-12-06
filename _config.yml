@@ -1,0 +1,19 @@
+title: Thwin Wiki
+description: အများပြည်သူ ကြည့်ရှုနိုင်သော ဆောင်းပါးများ
+lang: my
+baseurl: "/thwin-wiki"
+url: "https://tanoleo-hash.github.io"
+
+collections:
+  wiki:
+    output: true
+    permalink: /wiki/:name/
+
+defaults:
+  - scope:
+      path: "wiki"
+      type: "wiki"
+    values:
+      layout: "post"
+      visibility: "public"
+      hidden: false
