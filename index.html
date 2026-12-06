@@ -1,3 +1,5 @@
+---
+---
 <!DOCTYPE html>
 <html lang="{{ site.lang | default: 'my' }}">
 <head>
@@ -105,8 +107,7 @@
   </div>
 
   <div id="article-list">
-    {% assign sorted_docs = visible_docs | sort: "date" | reverse %}
-    {% for doc in sorted_docs %}
+    {% for doc in visible_docs %}
       {% assign cat_val = doc.category | default: "" %}
       <article
         class="article-card"
