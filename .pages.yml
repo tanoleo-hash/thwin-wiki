@@ -1,0 +1,40 @@
+media:
+  input: images
+  output: /images
+
+content:
+  - name: wiki
+    label: Wiki Articles
+    path: wiki
+    type: collection
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: date
+        label: Date
+        type: date
+      - name: category
+        label: Category
+        type: string
+      - name: visibility
+        label: Visibility
+        type: select
+        options:
+          values:
+            - public
+            - private
+        default: public
+      - name: hidden
+        label: Hidden
+        type: boolean
+        default: false
+      - name: layout
+        label: Layout
+        type: string
+        hidden: true
+        default: post
+      - name: body
+        label: Body
+        type: rich-text
