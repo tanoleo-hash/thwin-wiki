@@ -1,11 +1,9 @@
----
----
 <!DOCTYPE html>
-<html lang="{{ site.lang | default: 'my' }}">
+<html lang="my">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ site.title }}</title>
+  <title>Thwin Wiki</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -82,8 +80,8 @@
 </head>
 <body>
   <header>
-    <h1>{{ site.title }}</h1>
-    <p>{{ site.description }}</p>
+    <h1>Thwin Wiki</h1>
+    <p>အများပြည်သူ ကြည့်ရှုနိုင်သော ဆောင်းပါးများ</p>
   </header>
 
   <input
@@ -94,83 +92,161 @@
     aria-label="ဆောင်းပါး ရှာဖွေရန်"
   />
 
-  {% assign visible_docs = site.wiki | where: "visibility", "public" | where_exp: "item", "item.hidden != true" %}
-  {% assign raw_cats = visible_docs | map: "category" | compact | uniq %}
-
   <div class="category-bar" id="category-bar" role="group" aria-label="ကဏ္ဍအလိုက် စစ်ထုတ်ရန်">
     <button type="button" class="cat-btn active" data-category="all">အားလုံး</button>
-    {% for cat in raw_cats %}
-      {% if cat != "" %}
-        <button type="button" class="cat-btn" data-category="{{ cat | downcase }}">{{ cat }}</button>
-      {% endif %}
-    {% endfor %}
   </div>
 
-  <div id="article-list">
-    {% for doc in visible_docs %}
-      {% assign cat_val = doc.category | default: "" %}
-      <article
-        class="article-card"
-        data-title="{{ doc.title | downcase | escape }}"
-        data-category="{{ cat_val | downcase | escape }}"
-        data-content="{{ doc.content | strip_html | downcase | truncate: 600 | escape }}"
-      >
-        <h2 class="article-title">
-          <a href="{{ doc.url | relative_url }}">{{ doc.title }}</a>
-        </h2>
-        <div class="meta">
-          {% if cat_val != "" %}<span>ကဏ္ဍ: {{ cat_val }}</span> · {% endif %}
-          {% if doc.updated %}
-            <span>{{ doc.updated }}</span>
-          {% elsif doc.date %}
-            <span>{{ doc.date | date: "%Y-%m-%d" }}</span>
-          {% endif %}
-        </div>
-        <p class="summary">{{ doc.excerpt | strip_html | truncate: 160 }}</p>
-      </article>
-    {% endfor %}
-  </div>
-
+  <div id="article-list"></div>
   <p id="no-results">ရှာဖွေမှုနှင့် ကိုက်ညီသော ဆောင်းပါး မတွေ့ရှိပါ။</p>
 
   <script>
+    const REPO_OWNER = "tanoleo-hash";
+    const REPO_NAME = "thwin-wiki";
+    const WIKI_PATH = "wiki";
+    const BRANCH = "main";
+
     const searchInput = document.getElementById("wiki-search");
-    const catButtons = Array.from(document.querySelectorAll(".cat-btn"));
-    const cards = Array.from(document.querySelectorAll(".article-card"));
+    const categoryBar = document.getElementById("category-bar");
+    const articleList = document.getElementById("article-list");
     const noResults = document.getElementById("no-results");
 
+    let allArticles = [];
     let selectedCategory = "all";
+
+    function parseFrontmatter(raw) {
+      const match = raw.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?([\s\S]*)$/);
+      if (!match) return { meta: {}, body: raw };
+
+      const meta = {};
+      match[1].split(/\r?\n/).forEach((line) => {
+        const idx = line.indexOf(":");
+        if (idx === -1) return;
+        const key = line.slice(0, idx).trim();
+        let val = line.slice(idx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (val === "true") meta[key] = true;
+        else if (val === "false") meta[key] = false;
+        else meta[key] = val;
+      });
+
+      return { meta, body: match[2].trim() };
+    }
+
+    function renderCategories(articles) {
+      const cats = Array.from(
+        new Set(articles.map((a) => (a.category || "").trim()).filter(Boolean))
+      );
+
+      categoryBar.innerHTML = `<button type="button" class="cat-btn active" data-category="all">အားလုံး</button>`;
+      cats.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-btn";
+        btn.dataset.category = cat.toLowerCase();
+        btn.textContent = cat;
+        categoryBar.appendChild(btn);
+      });
+
+      categoryBar.querySelectorAll(".cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          categoryBar.querySelectorAll(".cat-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          selectedCategory = btn.dataset.category || "all";
+          filterArticles();
+        });
+      });
+    }
+
+    function renderArticles(articles) {
+      articleList.innerHTML = "";
+      articles.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "article-card";
+        const summary = item.body.replace(/[#*`>\-\[\]()]/g, "").slice(0, 160);
+        const fileUrl = `https://github.com/${REPO_OWNER}/${REPO_NAME}/blob/${BRANCH}/${WIKI_PATH}/${item.fileName}`;
+
+        card.innerHTML = `
+          <h2 class="article-title"><a href="${fileUrl}" target="_blank" rel="noopener">${item.title}</a></h2>
+          <div class="meta">
+            ${item.category ? `<span>ကဏ္ဍ: ${item.category}</span>` : ""}
+            ${item.category && item.date ? ` · ` : ""}
+            ${item.date ? `<span>${item.date}</span>` : ""}
+          </div>
+          <p class="summary">${summary}</p>
+        `;
+        articleList.appendChild(card);
+      });
+    }
 
     function filterArticles() {
       const q = searchInput.value.trim().toLowerCase();
+      const cards = Array.from(articleList.querySelectorAll(".article-card"));
       let shown = 0;
 
-      cards.forEach((card) => {
-        const title = card.dataset.title || "";
-        const category = card.dataset.category || "";
-        const content = card.dataset.content || "";
+      allArticles.forEach((item, idx) => {
+        const title = (item.title || "").toLowerCase();
+        const category = (item.category || "").toLowerCase();
+        const body = (item.body || "").toLowerCase();
 
         const matchesCategory = selectedCategory === "all" || category === selectedCategory;
-        const matchesSearch = !q || title.includes(q) || category.includes(q) || content.includes(q);
+        const matchesSearch = !q || title.includes(q) || category.includes(q) || body.includes(q);
         const visible = matchesCategory && matchesSearch;
 
-        card.style.display = visible ? "" : "none";
+        if (cards[idx]) cards[idx].style.display = visible ? "" : "none";
         if (visible) shown += 1;
       });
 
       noResults.style.display = shown === 0 ? "block" : "none";
     }
 
-    catButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        catButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedCategory = btn.dataset.category || "all";
+    async function loadWiki() {
+      try {
+        const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${WIKI_PATH}?ref=${BRANCH}`;
+        const res = await fetch(apiUrl);
+        const files = await res.json();
+        if (!Array.isArray(files)) {
+          noResults.style.display = "block";
+          return;
+        }
+
+        const mdFiles = files.filter((f) => f.type === "file" && f.name.endsWith(".md"));
+        const parsedList = await Promise.all(
+          mdFiles.map(async (f) => {
+            const rawRes = await fetch(f.download_url);
+            const rawText = await rawRes.text();
+            const { meta, body } = parseFrontmatter(rawText);
+            return {
+              fileName: f.name,
+              title: meta.title || f.name.replace(/\.md$/, ""),
+              date: meta.date || "",
+              category: meta.category || "",
+              visibility: meta.visibility || "public",
+              hidden: meta.hidden === true,
+              body
+            };
+          })
+        );
+
+        allArticles = parsedList.filter(
+          (item) => item.visibility === "public" && item.hidden !== true
+        );
+
+        renderCategories(allArticles);
+        renderArticles(allArticles);
         filterArticles();
-      });
-    });
+      } catch (err) {
+        noResults.textContent = "ဆောင်းပါးများ ဖတ်ရာတွင် အခက်အခဲ ရှိပါသည်။";
+        noResults.style.display = "block";
+      }
+    }
 
     searchInput.addEventListener("input", filterArticles);
+    loadWiki();
   </script>
 </body>
 </html>
