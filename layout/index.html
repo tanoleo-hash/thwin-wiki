@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'my' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ site.title }}</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 820px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.65;
+      color: #1f2937;
+      background: #f9fafb;
+    }
+    .search-box {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      font-size: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      box-sizing: border-box;
+      margin-bottom: 1rem;
+      background: #ffffff;
+    }
+    .category-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .cat-btn {
+      padding: 0.4rem 0.85rem;
+      font-size: 0.9rem;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #374151;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: #0f4c81;
+      border-color: #0f4c81;
+      color: #ffffff;
+    }
+    .article-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1rem;
+    }
+    .article-title {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.15rem;
+    }
+    .article-title a {
+      text-decoration: none;
+      color: #0f4c81;
+    }
+    .article-title a:hover {
+      text-decoration: underline;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-bottom: 0.5rem;
+    }
+    .summary {
+      margin: 0;
+      color: #374151;
+    }
+    #no-results {
+      display: none;
+      color: #6b7280;
+      padding: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ site.title }}</h1>
+    <p>{{ site.description }}</p>
+  </header>
+
+  <input
+    type="search"
+    id="wiki-search"
+    class="search-box"
+    placeholder="ခေါင်းစဉ်၊ ကဏ္ဍ သို့မဟုတ် အကြောင်းအရာ ရှာဖွေရန်..."
+    aria-label="ဆောင်းပါး ရှာဖွေရန်"
+  />
+
+  {% assign visible_docs = site.wiki | where: "visibility", "public" | where_exp: "item", "item.hidden != true" %}
+  {% assign raw_cats = visible_docs | map: "category" | compact | uniq %}
+
+  <div class="category-bar" id="category-bar" role="group" aria-label="ကဏ္ဍအလိုက် စစ်ထုတ်ရန်">
+    <button type="button" class="cat-btn active" data-category="all">အားလုံး</button>
+    {% for cat in raw_cats %}
+      {% if cat != "" %}
+        <button type="button" class="cat-btn" data-category="{{ cat | downcase }}">{{ cat }}</button>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div id="article-list">
+    {% assign sorted_docs = visible_docs | sort: "date" | reverse %}
+    {% for doc in sorted_docs %}
+      {% assign cat_val = doc.category | default: "" %}
+      <article
+        class="article-card"
+        data-title="{{ doc.title | downcase | escape }}"
+        data-category="{{ cat_val | downcase | escape }}"
+        data-content="{{ doc.content | strip_html | downcase | truncate: 600 | escape }}"
+      >
+        <h2 class="article-title">
+          <a href="{{ doc.url | relative_url }}">{{ doc.title }}</a>
+        </h2>
+        <div class="meta">
+          {% if cat_val != "" %}<span>ကဏ္ဍ: {{ cat_val }}</span> · {% endif %}
+          {% if doc.updated %}
+            <span>{{ doc.updated }}</span>
+          {% elsif doc.date %}
+            <span>{{ doc.date | date: "%Y-%m-%d" }}</span>
+          {% endif %}
+        </div>
+        <p class="summary">{{ doc.excerpt | strip_html | truncate: 160 }}</p>
+      </article>
+    {% endfor %}
+  </div>
+
+  <p id="no-results">ရှာဖွေမှုနှင့် ကိုက်ညီသော ဆောင်းပါး မတွေ့ရှိပါ။</p>
+
+  <script>
+    const searchInput = document.getElementById("wiki-search");
+    const catButtons = Array.from(document.querySelectorAll(".cat-btn"));
+    const cards = Array.from(document.querySelectorAll(".article-card"));
+    const noResults = document.getElementById("no-results");
+
+    let selectedCategory = "all";
+
+    function filterArticles() {
+      const q = searchInput.value.trim().toLowerCase();
+      let shown = 0;
+
+      cards.forEach((card) => {
+        const title = card.dataset.title || "";
+        const category = card.dataset.category || "";
+        const content = card.dataset.content || "";
+
+        const matchesCategory = selectedCategory === "all" || category === selectedCategory;
+        const matchesSearch = !q || title.includes(q) || category.includes(q) || content.includes(q);
+        const visible = matchesCategory && matchesSearch;
+
+        card.style.display = visible ? "" : "none";
+        if (visible) shown += 1;
+      });
+
+      noResults.style.display = shown === 0 ? "block" : "none";
+    }
+
+    catButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        catButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedCategory = btn.dataset.category || "all";
+        filterArticles();
+      });
+    });
+
+    searchInput.addEventListener("input", filterArticles);
+  </script>
+</body>
+</html>
